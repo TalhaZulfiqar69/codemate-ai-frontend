@@ -3,6 +3,13 @@ import { Navigation } from "../components/navigation";
 import { Bot, Plus, Menu, MoreVertical, Send } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
+import { startChat } from "../apis/llm.api";
+import Markdown from 'react-markdown'
+
+// import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import rehypeHighlight from "rehype-highlight";
+import "highlight.js/styles/github.css"; 
 
 interface Message {
   id: string;
@@ -20,39 +27,39 @@ interface Chat {
 
 export default function Dashboard() {
   const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      content: "Hello! I'm your AI assistant. I'm here to help you with any questions you might have. Feel free to ask me anything!",
-      isUser: false,
-      timestamp: new Date()
-    }
+    // {
+    //   id: "1",
+    //   content: "Hello! I'm your AI assistant. I'm here to help you with any questions you might have. Feel free to ask me anything!",
+    //   isUser: false,
+    //   timestamp: new Date()
+    // }
   ]);
   
   const [chats] = useState<Chat[]>([
-    {
-      id: "1",
-      title: "How to learn React?",
-      lastMessage: "Great question! Here's how you can learn React effectively...",
-      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000) // 2 hours ago
-    },
-    {
-      id: "2", 
-      title: "Best practices for...",
-      lastMessage: "Here are some best practices...",
-      timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000) // Yesterday
-    },
-    {
-      id: "3",
-      title: "JavaScript debugging tips",
-      lastMessage: "Here are some debugging tips...",
-      timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) // 2 days ago
-    },
-    {
-      id: "4",
-      title: "CSS Grid vs Flexbox",
-      lastMessage: "Both CSS Grid and Flexbox...",
-      timestamp: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // 1 week ago
-    }
+    // {
+    //   id: "1",
+    //   title: "How to learn React?",
+    //   lastMessage: "Great question! Here's how you can learn React effectively...",
+    //   timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000) // 2 hours ago
+    // },
+    // {
+    //   id: "2", 
+    //   title: "Best practices for...",
+    //   lastMessage: "Here are some best practices...",
+    //   timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000) // Yesterday
+    // },
+    // {
+    //   id: "3",
+    //   title: "JavaScript debugging tips",
+    //   lastMessage: "Here are some debugging tips...",
+    //   timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) // 2 days ago
+    // },
+    // {
+    //   id: "4",
+    //   title: "CSS Grid vs Flexbox",
+    //   lastMessage: "Both CSS Grid and Flexbox...",
+    //   timestamp: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // 1 week ago
+    // }
   ]);
 
   const [newMessage, setNewMessage] = useState("");
@@ -68,9 +75,13 @@ export default function Dashboard() {
     scrollToBottom();
   }, [messages]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async(e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim()) return;
+
+    console.log("newMessage :", newMessage);
+    const result = await startChat(newMessage);
+    console.log("resresres :", result.data.data.message.response);
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -78,20 +89,24 @@ export default function Dashboard() {
       isUser: true,
       timestamp: new Date()
     };
-
+    
     setMessages(prev => [...prev, userMessage]);
     setNewMessage("");
 
-    // Simulate AI response (template only)
-    setTimeout(() => {
-      const aiResponse: Message = {
-        id: (Date.now() + 1).toString(),
-        content: "Thank you for your message! This is a template response. In a real application, this would be connected to an AI service.",
-        isUser: false,
-        timestamp: new Date()
-      };
-      setMessages(prev => [...prev, aiResponse]);
-    }, 1000);
+    // if (result && result.data.status === 200) {
+
+      // Simulate AI response (template only)
+      setTimeout(() => {
+        const aiResponse: Message = {
+          id: (Date.now() + 1).toString(),
+          // content: "Thank you for your message! This is a template response. In a real application, this would be connected to an AI service. hahaahahahahahahah",
+          content: result.data.data.message.response,
+          isUser: false,
+          timestamp: new Date()
+        };
+        setMessages(prev => [...prev, aiResponse]);
+      }, 1000);
+    // }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -103,12 +118,12 @@ export default function Dashboard() {
 
   const startNewChat = () => {
     setMessages([
-      {
-        id: "1",
-        content: "Hello! I'm your AI assistant. I'm here to help you with any questions you might have. Feel free to ask me anything!",
-        isUser: false,
-        timestamp: new Date()
-      }
+      // {
+      //   id: "1",
+      //   content: "Hello! I'm your AI assistant. I'm here to help you with any questions you might have. Feel free to ask me anything!",
+      //   isUser: false,
+      //   timestamp: new Date()
+      // }
     ]);
   };
 
@@ -241,7 +256,12 @@ export default function Dashboard() {
                         : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-tl-md'
                     }`}
                   >
-                    <p>{message.content}</p>
+                    {/* <p dangerouslySetInnerHTML={{ __html: message.content }} /> */}
+                    <Markdown
+                      remarkPlugins={[remarkGfm]}
+                      rehypePlugins={[rehypeHighlight]}>
+                        {message.content}
+                    </Markdown>
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 ml-4">
                     {formatTimestamp(message.timestamp)}
